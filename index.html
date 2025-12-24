@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Navidad Mágica</title>
+    <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Playfair+Display:ital,wght@0,700;1,400&family=Cinzel:wght@700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --gold: #d4af37;
+            --gold-bright: #fff3af;
+            --deep-red: #8b0000;
+            --parchment: #fdf5e6;
+        }
+
+        body, html {
+            margin: 0; padding: 0;
+            width: 100%; height: 100%;
+            overflow: hidden;
+            background: #000;
+            font-family: 'Playfair Display', serif;
+        }
+
+        /* Pantalla de Inicio */
+        #pantalla-inicio {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.8);
+            z-index: 10000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: opacity 0.8s ease;
+        }
+
+        .texto-inicio {
+            color: var(--gold);
+            font-family: 'Great Vibes', cursive;
+            font-size: 2.5rem;
+            text-align: center;
+            animation: breathe 2s infinite ease-in-out;
+        }
+
+        @keyframes breathe {
+            0%, 100% { opacity: 0.5; transform: scale(0.95); }
+            50% { opacity: 1; transform: scale(1.05); }
+        }
+
+        .background-fill {
+            position: fixed;
+            inset: 0;
+            background: url('fondo_borroso.jpg') no-repeat center center;
+            background-size: cover;
+            z-index: 1;
+        }
+
+        .main-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            background: url('escena_navidad.jpg') no-repeat center center;
+            background-size: contain;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 5;
+        }
+
+        .gift-btn {
+            position: absolute;
+            bottom: 25%; 
+            z-index: 50;
+            cursor: pointer;
+            animation: pulse 2s infinite ease-in-out;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); filter: drop-shadow(0 0 5px var(--gold)); }
+            50% { transform: scale(1.05); filter: drop-shadow(0 0 15px var(--gold)); }
+        }
+
+        .luxury-label {
+            background: var(--deep-red);
+            color: var(--gold-bright);
+            padding: 12px 35px;
+            border: 2px solid var(--gold);
+            font-family: 'Cinzel', serif;
+            font-size: 1.2rem;
+            letter-spacing: 4px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.5);
+        }
+
+        #modal-poema {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.6);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+
+        .scroll-frame {
+            width: 85%;
+            max-width: 450px;
+            max-height: 80vh;
+            background: var(--parchment);
+            border: 10px double #2d4a22;
+            outline: 2px solid var(--gold);
+            outline-offset: -7px;
+            box-shadow: 0 0 40px rgba(0,0,0,0.8);
+            position: relative;
+            transform: scale(0.8) translateY(30px);
+            transition: all 0.5s ease-out;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .open-gift-anim {
+            opacity: 1 !important;
+            transform: scale(1) translateY(0) !important;
+        }
+
+        .content-area {
+            padding: 40px 25px;
+            overflow-y: auto;
+            text-align: center;
+        }
+
+        .content-area h2 {
+            font-family: 'Great Vibes', cursive;
+            font-size: 2.5rem;
+            color: var(--deep-red);
+            margin: 0 0 20px 0;
+        }
+
+        .content-area p {
+            font-family: 'Times New Roman', Times, serif;
+            font-size: 1.15rem;
+            line-height: 1.6;
+            color: #1a1a1a;
+            margin-bottom: 22px;
+            white-space: pre-line;
+        }
+
+        .button-group {
+            display: flex;
+            flex-direction: row;
+        }
+
+        .btn-close, .btn-next {
+            border: none;
+            padding: 15px;
+            font-family: 'Cinzel', serif;
+            cursor: pointer;
+            flex: 1;
+            font-size: 0.8rem;
+            transition: background 0.3s;
+        }
+
+        .btn-close { background: #4a1c1c; color: white; border-right: 1px solid rgba(255,255,255,0.1); }
+        .btn-next { background: #2d4a22; color: white; }
+        .btn-next:disabled { background: #666; cursor: default; }
+
+        canvas {
+            position: absolute;
+            top: 0; left: 0;
+            pointer-events: none;
+            z-index: 20;
+        }
+    </style>
+</head>
+<body onclick="iniciarConTormenta()">
+
+    <div id="pantalla-inicio">
+        <div class="texto-inicio">Toca el árbol para comenzar la magia...</div>
+    </div>
+
+    <div class="background-fill"></div>
+
+    <audio id="musicaNavidad">
+        <source src="musica.mp3" type="audio/mpeg">
+    </audio>
+
+    <div class="main-container">
+        <div class="gift-btn" onclick="abrirRegalo(event)">
+            <div class="luxury-label">ÁBREME</div>
+        </div>
+        <canvas id="canvasMagico"></canvas>
+    </div>
+
+    <div id="modal-poema">
+        <div class="scroll-frame" id="scroll">
+            <div class="content-area" id="poema-destino">
+                </div>
+            <div class="button-group">
+                <button class="btn-close" onclick="cerrarRegalo()">CERRAR</button>
+                <button class="btn-next" id="btnSiguiente" onclick="siguientePoema(event)">SIGUIENTE REGALO</button>
+            </div>
+        </div>
+    </div>
+
+<script>
+    const canvas = document.getElementById('canvasMagico');
+    const ctx = canvas.getContext('2d');
+    const audio = document.getElementById('musicaNavidad');
+    const poemaDestino = document.getElementById('poema-destino');
+    const btnNext = document.getElementById('btnSiguiente');
+    
+    let particles = [];
+    let leds = [];
+    let musicaActiva = false;
+    let fadeInterval;
+    let esTormenta = false;
+    let poemaActual = 0;
+
+    const poemas = [
+        {
+            titulo: "I. De Mí Para Ti",
+            texto: `Hay una intención cautiva en este cofre que te entrego,
+            un tributo de seda oscura que no busca la piedad, sino el asombro.
+            Regalar esta alquimia es iniciar un incendio, un dulce juego,
+            donde las leyes del trato se rinden ante lo que aún no nombro.
+
+            Que cada pieza se funda en tu boca como una tregua,
+            o quizá como el inicio de una invasión sutil y callada;
+            porque el afecto, cuando es hondo, no retrocede una legua
+            y la voluntad se entrega en cada fibra declarada.`
+        },
+        {
+            titulo: "II. Lirio",
+            texto: `Es fascinante la forma en que tu mente se despliega,
+            con la elegancia de un lirio que ignora su propio imperio;
+            esa blancura intelectual que a mis guardias ciega,
+            y convierte el diálogo en un inefable cautiverio.
+
+            Qué bien se habita el tiempo bajo tu sombra clara,
+            donde entenderse es un riesgo que el alma prefiere;
+            eres el lirio indómito que en mi norte se declara,
+            y la única presencia que, en silencio, me adhiere.
+
+            Eres el mejor regalo que el año en su curso me otorga,
+            la estrella que ilumina sin rastro de urgencia ni queja;
+            y mi fascinación, al hablarte, por ti se prolonga,
+            mientras la duda, en su enigma, suavemente se aleja.`
+        },
+        {
+            titulo: "III. Chocolate",
+            texto: `En la trama compleja de este ciclo que hoy expira,
+            donde el eco se vuelve un mapa difuso,
+            emerges tú, la única verdad que mi instinto admira,
+            el centro absoluto donde mi antiguo orden queda en desuso.
+
+            Este chocolate que hoy pruebas, de esencia profunda,
+            es la metáfora exacta:
+            una dulzura que invade, una sombra que inunda,
+            y una victoria silente que el alma, sin dudarlo, toma.
+
+            Te dejo esta calma, mi gratitud y mi espera,
+            como quien sabe que el invierno es solo un prefacio;
+            lo que hoy es detalle, mañana será la frontera
+            de este rastro que dejas en mi propio espacio.`
+        }
+    ];
+
+    function iniciarConTormenta() {
+        if (!musicaActiva) {
+            audio.play();
+            musicaActiva = true;
+            document.getElementById('pantalla-inicio').style.opacity = '0';
+            setTimeout(() => document.getElementById('pantalla-inicio').style.display = 'none', 800);
+            
+            // Activar tormenta
+            esTormenta = true;
+            init(300); // Mucha más nieve
+            setTimeout(() => {
+                esTormenta = false;
+                init(120); // Volver a lo normal
+            }, 1000);
+        }
+    }
+
+    function transitionVolume(targetVolume) {
+        clearInterval(fadeInterval);
+        fadeInterval = setInterval(() => {
+            if (audio.volume < targetVolume) audio.volume = Math.min(audio.volume + 0.05, targetVolume);
+            else audio.volume = Math.max(audio.volume - 0.05, targetVolume);
+            if (Math.abs(audio.volume - targetVolume) < 0.01) {
+                audio.volume = targetVolume;
+                clearInterval(fadeInterval);
+            }
+        }, 50);
+    }
+
+    audio.onended = () => { setTimeout(() => audio.play(), 1000); };
+
+    function renderPoema() {
+        const p = poemas[poemaActual];
+        poemaDestino.innerHTML = `<h2>${p.titulo}</h2><p>${p.texto}</p>`;
+        btnNext.style.display = (poemaActual === poemas.length - 1) ? 'none' : 'block';
+    }
+
+    function abrirRegalo(e) {
+        e.stopPropagation();
+        renderPoema();
+        transitionVolume(0.4);
+        const modal = document.getElementById('modal-poema');
+        modal.style.display = 'flex';
+        setTimeout(() => {
+            modal.style.opacity = '1';
+            document.getElementById('scroll').classList.add('open-gift-anim');
+        }, 50);
+    }
+
+    function siguientePoema(e) {
+        e.stopPropagation();
+        if (poemaActual < poemas.length - 1) {
+            poemaActual++;
+            renderPoema();
+            poemaDestino.parentNode.scrollTop = 0;
+        }
+    }
+
+    function cerrarRegalo() {
+        transitionVolume(1.0);
+        const modal = document.getElementById('modal-poema');
+        modal.style.opacity = '0';
+        document.getElementById('scroll').classList.remove('open-gift-anim');
+        setTimeout(() => modal.style.display = 'none', 500);
+    }
+
+    // --- SISTEMA DE PARTÍCULAS ---
+    function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+
+    class Particle {
+        constructor(type) { this.type = type; this.init(); }
+        init() {
+            this.x = Math.random() * canvas.width;
+            this.y = Math.random() * canvas.height - canvas.height;
+            this.size = this.type === 'nieve' ? Math.random() * 3 + 1 : Math.random() * 15 + 10;
+            this.speed = esTormenta ? (Math.random() * 10 + 5) : (Math.random() * 1.5 + 0.8);
+        }
+        update() {
+            this.y += this.speed;
+            if (this.y > canvas.height) this.init();
+        }
+        draw() {
+            if (this.type === 'nieve') {
+                ctx.fillStyle = "rgba(255,255,255,0.8)";
+                ctx.beginPath(); ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2); ctx.fill();
+            } else {
+                ctx.font = `${this.size}px serif`;
+                ctx.fillText('✨', this.x, this.y);
+            }
+        }
+    }
+
+    class Led {
+        constructor() {
+            this.x = Math.random() * canvas.width;
+            this.y = Math.random() * canvas.height;
+            this.color = ['#ff0000', '#00ff00', '#ffff00', '#00ffff'][Math.floor(Math.random()*4)];
+            this.alpha = Math.random();
+            this.growing = true;
+        }
+        update() {
+            let step = esTormenta ? 0.1 : 0.02;
+            if (this.growing) { this.alpha += step; if (this.alpha >= 1) this.growing = false; }
+            else { this.alpha -= step; if (this.alpha <= 0.1) this.growing = true; }
+        }
+        draw() {
+            ctx.globalAlpha = this.alpha;
+            ctx.fillStyle = this.color;
+            ctx.shadowBlur = esTormenta ? 20 : 10;
+            ctx.shadowColor = this.color;
+            ctx.beginPath(); ctx.arc(this.x, this.y, 2, 0, Math.PI * 2); ctx.fill();
+            ctx.globalAlpha = 1; ctx.shadowBlur = 0;
+        }
+    }
+
+    function init(num = 120) {
+        particles = []; leds = [];
+        let count = esTormenta ? 400 : num;
+        for(let i=0; i<count; i++) particles.push(new Particle(Math.random() > 0.7 ? 'estrella' : 'nieve'));
+        for(let i=0; i<(esTormenta ? 100 : 40); i++) leds.push(new Led());
+    }
+
+    function animar() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        leds.forEach(l => { l.update(); l.draw(); });
+        particles.forEach(p => { p.update(); p.draw(); });
+        requestAnimationFrame(animar);
+    }
+
+    window.addEventListener('resize', () => { resize(); init(); });
+    resize(); init(); animar();
+</script>
+</body>
+</html>
